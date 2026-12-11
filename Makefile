@@ -1,48 +1,50 @@
-COMPOSE_FILE = srcs/docker-compose.yml
-DATA_DIR = /home/mbousset/data
-DB_DIR = $(DATA_DIR)/db
-WP_DIR = $(DATA_DIR)/wordpress
+COMPOSE := docker compose --env-file srcs/.env -f srcs/docker-compose.yml
+INCEPTION_DATA_DIR ?= $(HOME)/data
+export INCEPTION_DATA_DIR
 
-all:
-	mkdir -p $(DB_DIR)
-	mkdir -p $(WP_DIR)
-	docker compose -f $(COMPOSE_FILE) up --build
+SECRET_FILES := db_password db_root_password wp_admin_password wp_user_password ftp_password
+
+all: prepare
+	$(COMPOSE) up --build
+
+prepare:
+	@test -f srcs/.env || { echo "Copy srcs/.env.example to srcs/.env first."; exit 1; }
+	@for secret in $(SECRET_FILES); do \
+		test -s "secrets/$$secret.txt" || { echo "Create secrets/$$secret.txt before starting."; exit 1; }; \
+	done
+	mkdir -p "$(INCEPTION_DATA_DIR)/db" "$(INCEPTION_DATA_DIR)/wordpress"
+
+check:
+	$(COMPOSE) config --quiet
 
 build:
-	docker compose -f $(COMPOSE_FILE) build
+	$(COMPOSE) build
 
-up: build
-	docker compose -f $(COMPOSE_FILE) up -d
+up: prepare
+	$(COMPOSE) up --build -d
 
 down:
-	docker compose -f $(COMPOSE_FILE) down
+	$(COMPOSE) down
 
 logs:
-	docker compose -f $(COMPOSE_FILE) logs -f
+	$(COMPOSE) logs -f
 
 restart:
-	@if [ -z "$(SERVICE)" ]; then \
-		echo "Usage: make restart SERVICE=<service>"; \
-		exit 1; \
-	fi
-	docker compose -f $(COMPOSE_FILE) restart $(SERVICE)
+	@test -n "$(SERVICE)" || { echo "Usage: make restart SERVICE=<service>"; exit 1; }
+	$(COMPOSE) restart "$(SERVICE)"
 
-clean:
-	docker compose -f $(COMPOSE_FILE) down --rmi all -v
+clean: down
+
+fclean:
+	$(COMPOSE) down --rmi all
 
 reset-volumes:
-	docker compose -f $(COMPOSE_FILE) down -v
-	rm -rf $(DB_DIR)
-	rm -rf $(WP_DIR)
+	$(COMPOSE) down --volumes
 
-fclean:clean
-	sudo docker system prune -af
-	rm -rf $(DB_DIR)
-	rm -rf $(WP_DIR)
-
-re: fclean all
+re: down
+	$(MAKE) up
 
 help:
-	@echo "Targets: all build up down clean fclean re logs reset-volumes restart"
+	@echo "Targets: all up down check build logs restart clean fclean reset-volumes re"
 
-.PHONY: all build up down clean fclean re logs reset-volumes restart help
+.PHONY: all prepare check build up down logs restart clean fclean reset-volumes re help

@@ -37,7 +37,7 @@ if [ ! -f "/var/www/html/wp-config.php" ]; then
 
     wp core install \
         --allow-root \
-        --url=$DOMAIN_NAME \
+        --url="https://$DOMAIN_NAME" \
         --title="Inception" \
         --admin_user=$WP_ADMIN \
         --admin_password=$WP_ADMIN_PASSWORD \

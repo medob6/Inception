@@ -1,87 +1,53 @@
-*This project has been created as part of the 42 curriculum by mbousset.*
+# Inception
 
-# Description
+Inception is a 42 infrastructure project by mbousset. It runs Nginx with TLS, WordPress with PHP-FPM, and MariaDB on a Docker Compose network. It uses mounted secret files and keeps the database and WordPress files on the VM across container restarts.
 
-This project builds a small, production-like web stack using Docker Compose. The goal is to orchestrate multiple services (web server, database, CMS, and optional bonus tools) with isolated networking, persistent storage, and secure secrets handling.
+## Architecture
 
-The stack includes:
-- Nginx as the reverse proxy and TLS termination
-- WordPress with PHP-FPM
-- MariaDB as the database
-- Bonus services under srcs/requirements/bonus (e.g., Redis, Adminer, FTP, cAdvisor, and a static website)
-
-# Instructions
-
-## Prerequisites
-
-- Docker and Docker Compose
-- Make
-
-## Build and run
-
-```bash
-make
+```mermaid
+flowchart LR
+    Browser["Browser over HTTPS"] --> Nginx["Nginx"]
+    Nginx --> WordPress["WordPress and PHP-FPM"]
+    WordPress --> MariaDB["MariaDB"]
+    WordPress --> Redis["Redis cache"]
+    WordPress --> SiteFiles[("WordPress data directory")]
+    MariaDB --> DatabaseFiles[("Database data directory")]
 ```
 
-## Common targets
+Compose also starts the project’s bonus services for administration, monitoring, FTP, and a static site. Use a disposable Linux VM with Docker Engine, Docker Compose, Make, and OpenSSL. The stack publishes ports for several services and generates a self-signed development certificate.
 
-```bash
+## Local setup
+
+From the repository root, create the local configuration and secret files. Keep an existing local configuration if you are upgrading an installation.
+
+```sh
+test -f srcs/.env || cp srcs/.env.example srcs/.env
+umask 077
+mkdir -p secrets
+for secret in db_password db_root_password wp_admin_password wp_user_password ftp_password; do
+  file="secrets/$secret.txt"
+  test -f "$file" || openssl rand -hex 24 > "$file"
+done
+```
+
+The default host is `inception.test`. Add it to the hosts file of the machine you browse from with the VM's IP address. When browsing on the VM itself, use `127.0.0.1 inception.test`. Set `DOMAIN_NAME` in `srcs/.env` before the first start if you use another hostname.
+
+```sh
+make check
 make up
-make down
-make re  (with sudo)
-make clean
+make logs
 ```
 
-## Notes
+Open `https://inception.test/` to check WordPress or `https://inception.test/wp-admin/` to sign in with the local admin credentials. The browser will identify the self-signed certificate. For a command-line check, see the [user guide](USER_DOC.md).
 
-- Secrets are stored in the secrets/ directory and mounted into containers.
-- Configuration files live under srcs/requirements/*/conf and scripts under srcs/requirements/*/tools.
+## Operations
 
-# Project Description (Docker and Sources)
+- Use `make down` to stop the project and `make up` to start it again.
+- Use `make re` to stop and rebuild the project while keeping the host data.
+- The default storage root is `$HOME/data`. Export `INCEPTION_DATA_DIR` with an absolute path to use a different location. See the [developer guide](DEV_DOC.md) before switching an existing stack to a new data directory.
 
-This project uses Docker to package each service with its runtime, configuration, and setup scripts, enabling reproducible builds and isolated environments. The main sources included are:
-
-- Dockerfiles and setup scripts for each service
-- Nginx, MariaDB, WordPress, and bonus service configurations
-- A minimal static website used as a bonus service
-
-## Main design choices
-
-- One container per service with a dedicated Dockerfile
-- A private Docker network for service-to-service communication
-- Named volumes for data persistence (database and WordPress files)
-- Secrets injected via Docker secrets rather than environment variables
-
-## Comparisons
-
-### Virtual Machines vs Docker
-
-- Virtual Machines provide full OS isolation but are heavier and slower to start.
-- Docker uses OS-level isolation (namespaces/cgroups), making containers lightweight and fast to build/run.
-
-### Secrets vs Environment Variables
-
-- Secrets are stored outside the image, mounted at runtime, and not visible in process listings.
-- Environment variables are easy to use but can be leaked via logs, process dumps, or shell history.
-
-### Docker Network vs Host Network
-
-- Docker networks isolate services, allow DNS-based discovery, and reduce host exposure.
-- Host networking removes isolation and can cause port conflicts while simplifying debugging.
-
-### Docker Volumes vs Bind Mounts
-
-- Volumes are managed by Docker, portable, and ideal for persistent data.
-- Bind mounts map host paths directly, which is useful for local development but less portable.
-
-# Resources
-
-- Docker Docs: https://docs.docker.com/
-- Docker Compose Docs: https://docs.docker.com/compose/
-- Nginx Docs: https://nginx.org/en/docs/
-- MariaDB Docs: https://mariadb.com/kb/en/documentation/
-- WordPress Docs: https://developer.wordpress.org/
+[Developer guide](DEV_DOC.md) · [User guide](USER_DOC.md) · [Compose configuration](srcs/docker-compose.yml)
 
 ## AI usage
 
-AI was used to draft the README structure and ensure the required sections and comparisons were included and for understanding the project requirements with minimal assistance. No code, configuration, or scripts were generated or modified by AI.
+AI was used to draft the original README and understand the project requirements. A later AI-assisted maintenance pass updated the local setup, documentation, and Compose verification.

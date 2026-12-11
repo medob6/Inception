@@ -1,70 +1,13 @@
-*User Documentation*
+# Inception user guide
 
-# Overview
+Follow the [local setup](README.md#local-setup), then run `make up` from the repository root. With the example hostname, the local site is `https://inception.test/` and the admin page is `https://inception.test/wp-admin/`.
 
-This stack provides a small web platform built with containers. It includes:
+For an HTTPS check from the VM, use the development hostname and loopback address. The command allows the generated self-signed certificate for this local request.
 
-- Nginx as the public web server and TLS termination
-- WordPress as the website and admin interface
-- MariaDB as the database
-- Optional bonus services like Redis, Adminer, FTP, cAdvisor, and a static website
-
-# Start and Stop
-
-## Start
-
-```bash
-make up
+```sh
+curl --fail --insecure --resolve inception.test:443:127.0.0.1 https://inception.test/
 ```
 
-## Stop
+The WordPress admin username comes from `WP_ADMIN` in `srcs/.env`. The initial password is in `secrets/wp_admin_password.txt`. Use local accounts in your disposable VM.
 
-```bash
-make down
-```
-
-## Restart
-
-```bash
-make re
-```
-
-# Access the Website and Admin Panel
-
-- Website: https://mbousset.42.fr
-- WordPress admin: https://mbousset.42.fr/wp-admin
-
-# Credentials
-
-Credentials are stored as Docker secrets in the [secrets/](secrets/) directory. Each file contains a single value, for example:
-
-- Database passwords
-- WordPress admin and user passwords
-- FTP password (if enabled)
-
-To change a credential, edit the corresponding file in [secrets/](secrets/) and rebuild the stack:
-
-```bash
-make down
-make up
-```
-
-# Check Services
-
-## Check containers
-
-```bash
-docker ps
-```
-
-## Check logs
-
-```bash
-docker compose -f srcs/docker-compose.yml logs -f
-```
-
-## Verify health
-
-- Open the website in a browser
-- Log in to the WordPress admin panel
-- Confirm database connectivity by visiting the site and checking WordPress settings
+Run `make logs` to follow the project logs or `make down` to stop the project. To check persistence, create a test post, then stop and start the stack. Sign in again and confirm the post still exists.

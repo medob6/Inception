@@ -31,7 +31,10 @@ services:
       - wp_user_password
     restart: always
   nginx:
-    build: requirements/nginx
+    build:
+      context: requirements/nginx
+      args:
+        INCEPTION_DOMAIN: ${DOMAIN_NAME:-inception.test}
     image: nginx:inception
     container_name: nginx
     ports:
@@ -106,14 +109,14 @@ volumes:
     driver_opts:
       type: none
       o: bind
-      device: /home/mbousset/data/wordpress
+      device: "${INCEPTION_DATA_DIR:-${HOME}/data}/wordpress"
   db:
     driver: local
     name: db
     driver_opts:
       type: none
       o: bind
-      device: /home/mbousset/data/db
+      device: "${INCEPTION_DATA_DIR:-${HOME}/data}/db"
 
 
 

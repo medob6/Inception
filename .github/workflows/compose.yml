@@ -1,0 +1,13 @@
+name: Inception Compose configuration
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp srcs/.env.example srcs/.env
+      - run: make check
