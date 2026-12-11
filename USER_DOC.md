@@ -10,4 +10,4 @@ curl --fail --insecure --resolve inception.test:443:127.0.0.1 https://inception.
 
 The WordPress admin username comes from `WP_ADMIN` in `srcs/.env`. The initial password is in `secrets/wp_admin_password.txt`. Use local accounts in your disposable VM.
 
-Run `make logs` to follow the project logs or `make down` to stop the project. To check persistence, create a test post, then stop and start the stack. Sign in again and confirm the post still exists.
+Run `make logs` to follow the project logs or `make down` to stop the project. To check persistence, create a test post, then run `make restart SERVICE=wordpress` and verify it is still visible. Run `make re` to repeat the check after rebuilding the stack.

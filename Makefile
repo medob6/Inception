@@ -2,7 +2,7 @@ COMPOSE := docker compose --env-file srcs/.env -f srcs/docker-compose.yml
 INCEPTION_DATA_DIR ?= $(HOME)/data
 export INCEPTION_DATA_DIR
 
-SECRET_FILES := db_password db_root_password wp_admin_password wp_user_password ftp_password
+SECRET_FILES := db_password db_root_password wp_admin_password wp_user_password
 
 all: prepare
 	$(COMPOSE) up --build
@@ -16,6 +16,7 @@ prepare:
 
 check:
 	$(COMPOSE) config --quiet
+	$(COMPOSE) --profile "*" config --quiet
 
 build:
 	$(COMPOSE) build
@@ -24,7 +25,7 @@ up: prepare
 	$(COMPOSE) up --build -d
 
 down:
-	$(COMPOSE) down
+	$(COMPOSE) --profile "*" down
 
 logs:
 	$(COMPOSE) logs -f
@@ -36,10 +37,10 @@ restart:
 clean: down
 
 fclean:
-	$(COMPOSE) down --rmi all
+	$(COMPOSE) --profile "*" down --rmi all
 
 reset-volumes:
-	$(COMPOSE) down --volumes
+	$(COMPOSE) --profile "*" down --volumes
 
 re: down
 	$(MAKE) up

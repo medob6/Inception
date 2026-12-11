@@ -6,6 +6,14 @@ Follow the [README](README.md#local-setup) to create `srcs/.env` and the five lo
 
 `DOMAIN_NAME` is a bare hostname used for the development certificate and the WordPress HTTPS URL on a fresh installation. Build the Nginx image again after changing it. An existing WordPress installation retains its own site URL in its database.
 
+## Service exposure and secrets
+
+The default host listener is `127.0.0.1:443`. Nginx mounts the WordPress volume read-only and provides HTTPS access to the site, Adminer, and the static site. Keep `INCEPTION_BIND_ADDRESS` on loopback or a private VM interface, since every enabled Nginx route shares that listener. MariaDB, Redis, PHP-FPM, the static site, and Adminer have no direct host port.
+
+The `ftp` and `monitoring` profiles are for isolated VM exercises. FTP uses loopback port 21 and passive ports 30000–30009 and requires the local FTP password file. FTP credentials travel in plaintext. The monitoring profile exposes cAdvisor on loopback port 8080. cAdvisor can access host metadata and the Docker API. Mounting the Docker socket read-only does not restrict which API requests a process can send through it.
+
+Compose mounts the required local secret files into the services that use them. The files are ignored by Git. WordPress needs its database credential in the persisted `wp-config.php`. Startup repairs the volume ownership for PHP-FPM and gives the configuration file owner-only access. The Nginx mount is read-only. A fresh MariaDB bootstrap creates a local root login and a separate networked WordPress account. Existing database accounts and passwords remain as initialized, so changing a bootstrap secret file does not rotate them.
+
 ## Lifecycle
 
 ```sh
@@ -16,7 +24,7 @@ make restart SERVICE=nginx
 make down
 ```
 
-`make up` creates the host data directories and builds the images before starting the containers. `make clean` is an alias for stopping the stack. `make fclean` also removes the stack's images. `make re` stops and rebuilds the stack.
+`make up` creates the host data directories and builds the images before starting the containers. `make clean` is an alias for stopping the stack. `make fclean` also removes the stack's images. `make re` stops and rebuilds the stack. The stop and cleanup commands include enabled bonus containers even when no profile is set in your shell.
 
 ## Persistence
 

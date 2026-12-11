@@ -38,9 +38,9 @@ services:
     image: nginx:inception
     container_name: nginx
     ports:
-      - "443:443"
+      - "${INCEPTION_BIND_ADDRESS:-127.0.0.1}:443:443"
     volumes:
-      - wordpress:/var/www/html
+      - wordpress:/var/www/html:ro
     networks:
       - inception
     depends_on:
@@ -54,12 +54,13 @@ services:
       - inception
     restart: always
   ftp:
+    profiles: [ftp]
     build: requirements/bonus/ftp
     image: ftp:inception
     container_name: ftp
     ports:
-      - "21:21"
-      - "30000-30009:30000-30009"
+      - "127.0.0.1:21:21"
+      - "127.0.0.1:30000-30009:30000-30009"
     volumes:
       - wordpress:/home/ftpuser/www
     networks:
@@ -72,8 +73,6 @@ services:
     build: requirements/bonus/website
     image: website:inception
     container_name: website
-    ports:
-      - "3000:3000"
     networks:
       - inception
     restart: always
@@ -87,14 +86,15 @@ services:
       - mariadb
     restart: always
   cadvisor:
+    profiles: [monitoring]
     build: requirements/bonus/cadvisor
     image: cadvisor:inception
     container_name: cadvisor
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - /:/rootfs:ro
-      - /var/run:/var/run:rw
+      - /var/run/docker.sock:/var/run/docker.sock:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
     networks:
