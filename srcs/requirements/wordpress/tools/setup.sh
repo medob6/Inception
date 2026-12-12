@@ -11,7 +11,7 @@ chmod +x /usr/local/bin/wp
 
 # go to wordpress directory
 mkdir -p /var/www/html
-chmod -R 755 /var/www/html
+chmod 755 /var/www/html
 cd /var/www/html
 
 # wait for mariadb to be ready
@@ -27,17 +27,21 @@ if [ ! -f "/var/www/html/wp-config.php" ]; then
 
     wp core download --allow-root --locale=en_US
 
-    wp config create \
-        --allow-root \
-        --dbname=$DB_NAME \
-        --dbuser=$DB_USER \
-        --dbpass=$DB_PASSWORD \
-        --dbhost=mariadb \
-        --path=/var/www/html
+    (
+        umask 077
+        wp config create \
+            --allow-root \
+            --dbname="$DB_NAME" \
+            --dbuser="$DB_USER" \
+            --dbpass="$DB_PASSWORD" \
+            --dbhost=mariadb \
+            --path=/var/www/html
+    ) || exit 1
+    chmod 600 wp-config.php || exit 1
 
     wp core install \
         --allow-root \
-        --url=$DOMAIN_NAME \
+        --url="https://$DOMAIN_NAME" \
         --title="Inception" \
         --admin_user=$WP_ADMIN \
         --admin_password=$WP_ADMIN_PASSWORD \
@@ -78,8 +82,11 @@ if [ ! -f "/var/www/html/wp-config.php" ]; then
         --allow-root \
         --path=/var/www/html
 
-    chown -R nobody:nobody /var/www/html
 fi
+
+# The bind-mounted files may have changed ownership since the last startup.
+chown -R nobody:nobody /var/www/html || exit 1
+chmod 600 wp-config.php || exit 1
 
 
 # launch php-fpm in foreground — this becomes PID 1
