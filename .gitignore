@@ -1,2 +1,7 @@
 /secrets/
 /srcs/.env
+/srcs/.env.*
+!/srcs/.env.example
+/.env
+/.env.*
+!/.env.example
