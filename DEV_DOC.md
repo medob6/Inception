@@ -14,6 +14,14 @@ The `ftp` and `monitoring` profiles are for isolated VM exercises. FTP uses loop
 
 Compose mounts the required local secret files into the services that use them. The files are ignored by Git. WordPress needs its database credential in the persisted `wp-config.php`. Startup repairs the volume ownership for PHP-FPM and gives the configuration file owner-only access. The Nginx mount is read-only. A fresh MariaDB bootstrap creates a local root login and a separate networked WordPress account. Existing database accounts and passwords remain as initialized, so changing a bootstrap secret file does not rotate them.
 
+## Existing credentials
+
+For a VM initialized with older configuration, first identify the database accounts and WordPress accounts that are still in use. Plan a maintenance window and keep a private backup outside the checkout.
+
+Change the database application password in MariaDB and update both the local secret file and the persisted WordPress database configuration before restarting WordPress. Rotate the database root password in MariaDB and update its local secret file. Review any remote root grants carried forward from an older database. Change both WordPress passwords through WordPress and sign those accounts out of other sessions when retiring exposed credentials.
+
+After restarting the stack, check the site over HTTPS, sign in with the updated admin credential, and verify a database-backed write with synthetic content. Keep any environment-file backups outside Git.
+
 ## Lifecycle
 
 ```sh
