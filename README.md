@@ -2,6 +2,17 @@
 
 Inception is a 42 infrastructure project by mbousset. It runs Nginx with TLS, WordPress with PHP-FPM, and MariaDB on a Docker Compose network. It uses mounted secret files and keeps the database and WordPress files on the VM across container restarts.
 
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white) ![Nginx](https://img.shields.io/badge/Nginx-009639?logo=nginx&logoColor=white) ![MariaDB](https://img.shields.io/badge/MariaDB-003545?logo=mariadb&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
+
+## Highlights
+
+- **Every image built from scratch.** Each service has its own Dockerfile on a minimal base image, with no prebuilt WordPress or MariaDB images.
+- **TLS-only entry point.** Nginx is the single public service and terminates TLS 1.2/1.3. Everything else stays on an internal Compose network.
+- **Secrets kept out of images and Git.** Passwords are mounted as Docker secret files, generated locally, and never written to the environment file.
+- **Persistent data.** The database and site files live in host-mounted volumes, so they survive container rebuilds.
+- **Opt-in extras.** Redis object cache, Adminer, a static site, FTP, and cAdvisor monitoring, with the riskier ones behind Compose profiles.
+- **Checked in CI.** GitHub Actions validates the Compose configuration on every push.
+
 ## Architecture
 
 ```mermaid
